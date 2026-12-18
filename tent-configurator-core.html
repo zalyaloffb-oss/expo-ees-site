@@ -5623,7 +5623,7 @@
           line(hinge, end, "#e5e7eb", .54);
         }
         context.save();
-        context.scale(captureScale, captureScale);
+        context.setTransform(captureScale, 0, 0, captureScale, 0, 0);
         context.translate(padding, padding);
         Object.values(wallDoors).forEach((door) => {
           const logicalStart = door.bay * BAY_SIZE * GRID + 1 + door.start * moduleCells,
@@ -5652,7 +5652,8 @@
         const posts = [...source.querySelectorAll(".post-cell")].map(node => node.getBoundingClientRect());
         const size = Math.max(12, Math.max(grid.width, grid.height) / 68);
         ctx.save();
-        ctx.scale(scale, scale);
+        // html2canvas leaves its own scale and offscreen translation on the context.
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
         ctx.translate(grid.left - origin.left, grid.top - origin.top);
         ctx.strokeStyle = ctx.fillStyle = "#334155";
         ctx.lineWidth = size / 12;
