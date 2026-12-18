@@ -3266,6 +3266,7 @@
         );
         }
         pagodaWorld.forEach(addPagodaRoof);
+        if (options.pdfPerspective) drawGroundDimensions(ctx, project, L, W);
         [
           ...polygons.map((item) => ({ ...item, kind: "poly" })),
           ...lines.map((item) => ({ ...item, kind: "line" })),
@@ -3317,7 +3318,7 @@
             ctx.stroke();
           });
         if (!orthographicView && !options.canvas) draw3DSelectionOverlay(ctx, project);
-        if (!orthographicView) drawGroundDimensions(ctx, project, L, W);
+        if (!orthographicView && !options.pdfPerspective) drawGroundDimensions(ctx, project, L, W);
         if (orthographicView) {
           const frontBack = orthographicView === "front" || orthographicView === "back",
             span = frontBack ? W : L,
@@ -3925,8 +3926,8 @@
                 "#64748b",
                 .7,
               );
-              addLine(point(clearStart, 0), point(clearStart + clearSpan, EAVE_HEIGHT), "#64748b", 1.3, -.02);
-              addLine(point(clearStart + clearSpan, 0), point(clearStart, EAVE_HEIGHT), "#64748b", 1.3, -.02);
+              if (!options.pdfPerspective) addLine(point(clearStart, 0), point(clearStart + clearSpan, EAVE_HEIGHT), "#64748b", 1.3, -.02);
+              if (!options.pdfPerspective) addLine(point(clearStart + clearSpan, 0), point(clearStart, EAVE_HEIGHT), "#64748b", 1.3, -.02);
               if (material === "Брендированный баннер")
                 addSurfaceLabel(
                   point(clearStart + clearSpan / 2, EAVE_HEIGHT * .48),
@@ -4064,10 +4065,10 @@
           backGableDepth = averageProjectedDepth(backGablePoints),
           frontGableDepth = averageProjectedDepth(frontGablePoints),
           backGableLayer = backGableDepth < frontGableDepth
-            ? NEAR_GABLE_RENDER_LAYER
+            ? (options.pdfPerspective ? 3 : NEAR_GABLE_RENDER_LAYER)
             : GABLE_RENDER_LAYER,
           frontGableLayer = frontGableDepth < backGableDepth
-            ? NEAR_GABLE_RENDER_LAYER
+            ? (options.pdfPerspective ? 3 : NEAR_GABLE_RENDER_LAYER)
             : GABLE_RENDER_LAYER;
         if (backFill)
           addPoly(
@@ -4115,11 +4116,11 @@
               [L / 2, RIDGE_HEIGHT, nz === W ? W + ROOF_OVERHANG : nz],
               [L / 2, RIDGE_HEIGHT, z === 0 ? -ROOF_OVERHANG : z],
             ],
-            "#ffffff",
+            options.pdfPerspective ? "#edf2f7" : "#ffffff",
             "#94a3b8",
             0.55,
             SHELL_DEPTH_BIAS,
-            ROOF_RENDER_LAYER,
+            options.pdfPerspective ? 2 : ROOF_RENDER_LAYER,
             false,
           );
           addPoly(
@@ -4133,7 +4134,7 @@
             "#94a3b8",
             0.55,
             SHELL_DEPTH_BIAS,
-            ROOF_RENDER_LAYER,
+            options.pdfPerspective ? 2 : ROOF_RENDER_LAYER,
             false,
           );
         }
@@ -4165,6 +4166,7 @@
             fraction === 0.5 ? 2 : 1.25,
           );
         }
+        if (options.pdfPerspective) drawGroundDimensions(ctx, project, L, W);
         [...polygons.map((o) => ({ ...o, kind: "poly" })), ...lines.map((o) => ({ ...o, kind: "line" })), ...flatItems.map((o) => ({ ...o, kind: "image" }))]
           .sort((a, b) => (a.layer || 0) - (b.layer || 0) || b.d - a.d)
           .forEach((o) => {
@@ -4213,7 +4215,7 @@
             ctx.stroke();
           });
         if (!orthographicView && !options.canvas) draw3DSelectionOverlay(ctx, project);
-        if (!orthographicView) drawGroundDimensions(ctx, project, L, W);
+        if (!orthographicView && !options.pdfPerspective) drawGroundDimensions(ctx, project, L, W);
         if (orthographicView) {
           const frontBack = orthographicView === "front" || orthographicView === "back",
             wallSpan = frontBack ? L : W,
@@ -4308,7 +4310,7 @@
         }
         ctx.fillStyle = "#172033";
         ctx.font = "700 12px Arial";
-        ctx.fillText(
+        if (!options.pdfPerspective) ctx.fillText(
           `RÖDER · ${W} × ${L} м · карниз ${EAVE_HEIGHT} м · конёк ${RIDGE_HEIGHT} м`,
           16,
           orthographicView ? 24 : height - 18,
@@ -5784,9 +5786,9 @@
         for (const [yaw, title] of views) {
           rotY = yaw;
           const canvas = document.createElement("canvas");
-          drawTent3D({ canvas, width: 1400, height: 900, dpr: 1 });
+          drawTent3D({ canvas, pdfPerspective: true, width: 1400, height: 900, dpr: 1 });
           await waitFrame();
-          drawTent3D({ canvas, width: 1400, height: 900, dpr: 1 });
+          drawTent3D({ canvas, pdfPerspective: true, width: 1400, height: 900, dpr: 1 });
           result.push({
             title,
             image: cropCanvasWhitespace(canvas, 18).toDataURL("image/png"),
