@@ -5645,6 +5645,39 @@
         });
         context.restore();
       }
+      function drawPlanDimensions(canvas, host, source, scale) {
+        const ctx = canvas.getContext("2d");
+        const origin = host.getBoundingClientRect();
+        const grid = source.querySelector("#grid").getBoundingClientRect();
+        const posts = [...source.querySelectorAll(".post-cell")].map(node => node.getBoundingClientRect());
+        const size = Math.max(12, Math.max(grid.width, grid.height) / 68);
+        ctx.save();
+        ctx.scale(scale, scale);
+        ctx.translate(grid.left - origin.left, grid.top - origin.top);
+        ctx.strokeStyle = ctx.fillStyle = "#334155";
+        ctx.lineWidth = size / 12;
+        ctx.font = "600 " + size + "px Arial";
+        ctx.textAlign = "center";
+        function dimension(length, metres, offsets) {
+          const gap = size * 2.25;
+          ctx.beginPath();
+          ctx.moveTo(0, -gap);
+          ctx.lineTo(length, -gap);
+          for (const x of [0, ...offsets, length]) {
+            ctx.moveTo(x, -size * 0.6);
+            ctx.lineTo(x, -gap - size * 0.42);
+            ctx.moveTo(x - size / 4, -gap + size / 4);
+            ctx.lineTo(x + size / 4, -gap - size / 4);
+          }
+          ctx.stroke();
+          ctx.fillText(metres.toLocaleString("ru-RU") + " м", length / 2, -gap - size * 0.55);
+        }
+        dimension(grid.width, L, posts.filter(p => Math.abs(p.top-grid.top)<2 && p.left>grid.left+2 && p.right<grid.right-2).map(p => p.left-grid.left+p.width/2));
+        ctx.translate(0, grid.height);
+        ctx.rotate(-Math.PI / 2);
+        dimension(grid.height, W, posts.filter(p => Math.abs(p.left-grid.left)<2 && p.top>grid.top+2 && p.bottom<grid.bottom-2).map(p => grid.bottom-p.top-p.height/2));
+        ctx.restore();
+      }
       async function capturePlanForPdf() {
         const source = $("#wrap"),
           sourceWidth = source.offsetWidth,
@@ -5692,12 +5725,14 @@
             ),
           );
           const captured = await html2canvas(host, {
+            onclone: doc => doc.querySelectorAll("#wrap .measure").forEach(el => el.style.display = "none"),
             scale: captureScale,
             useCORS: true,
             logging: false,
             backgroundColor: "#ffffff",
           });
           drawWallDoorsForPdf(captured, padding, cellSize, captureScale, cols, rows);
+          drawPlanDimensions(captured, host, source, captureScale);
           return cropCanvasWhitespace(captured);
         } finally {
           if (sourceNextSibling && sourceNextSibling.parentNode === sourceParent)
