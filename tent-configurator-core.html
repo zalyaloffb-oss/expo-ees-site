@@ -1640,7 +1640,7 @@
         walls = {
           top: C[1][0],
           right: C[2][0],
-          bottom: C[4][0],
+          bottom: C[0][0],
           left: C[0][0],
         },
         gables = { left: G[0][0], right: G[0][0] },
@@ -4004,6 +4004,8 @@
           zbi = zb - VALANCE_THICKNESS,
           valanceFill = "#ffffff",
           valanceEdge = "#94a3b8";
+        // Draw the camera-facing apron above the panels but below the roof.
+        const apronCenterDepth = project([L / 2, (valanceBottom + valanceTop) / 2, W / 2]).d;
         const valanceFace = (points) =>
           addPoly(
             points,
@@ -4011,7 +4013,8 @@
             valanceEdge,
             0.78,
             SHELL_DEPTH_BIAS,
-            VALANCE_RENDER_LAYER,
+            options.pdfPerspective && points.reduce((sum, p) => sum + project(p).d, 0) / points.length < apronCenterDepth
+              ? 1 : VALANCE_RENDER_LAYER,
             false,
           );
         valanceFace([[xo, valanceBottom, zo], [xr, valanceBottom, zo], [xr, valanceTop, zo], [xo, valanceTop, zo]]);
