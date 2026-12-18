@@ -5849,7 +5849,7 @@
       function reportHeader(title, subtitle) {
         return `<div class="pdf-brand"><h1>${escapeReport(title)}</h1><div class="pdf-brand-mark"><img src="${EES_LOGO}" alt="EventExpoService" /></div></div><p class="pdf-subtitle">${escapeReport(subtitle)}</p>`;
       }
-      function reportFooter(page, total = 4) {
+      function reportFooter(page, total = 3) {
         return `<div class="pdf-foot"><span>EventExpoService</span><span>${page} / ${total}</span></div>`;
       }
       function reportViewGrid(views) {
@@ -5864,72 +5864,25 @@
         const pagodaReport = $("#type").value === "Пагода",
           reportEaveHeight = pagodaReport ? pagodaEaveHeight() : EAVE_HEIGHT,
           reportPeakHeight = pagodaReport ? pagodaPeakHeight() : RIDGE_HEIGHT,
-          reportRentalDays = Math.max(1, Math.round(rentalDays || 1)),
-          configuredArea = pagodaReport
-            ? pagodaModules.size * pagodaModuleSize ** 2
-            : W * L,
-          inventory = reportInventory(),
-          wallsReport = reportWallSummary(),
-          doors = Object.values(wallDoors),
-          singles = doors.filter((door) => door.type === "single").length,
-          doubles = doors.filter((door) => door.type === "double").length,
           report = document.createElement("div"),
-          tentItem = PRICE_CATALOG.find((item) => item.tent && catalogQuantity(item) > 0),
-          inventoryTotal = projectRentalTotal(),
-          formatMoney = (value) =>
-            `${value.toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₽`,
-          inventoryRows = `${tentItem ? `<tr><td>${escapeReport(tentItem.name)}</td><td>${escapeReport(tentItem.unit)}</td><td>${catalogQuantity(tentItem)}</td><td>${formatMoney(+priceOverrides[tentItem.id] || 0)}</td><td>${formatMoney(catalogQuantity(tentItem) * (+priceOverrides[tentItem.id] || 0) * reportRentalDays)}</td></tr>` : ""}${inventory.length
-            ? inventory
-                .map(
-                  (item) =>
-                    `<tr><td>${escapeReport(item.name)}</td><td>${escapeReport(item.size)}</td><td>${item.quantity}</td><td>${item.price == null ? "—" : formatMoney(item.price)}</td><td>${item.price == null ? "—" : formatMoney(item.price * item.quantity * reportRentalDays)}</td></tr>`,
-                )
-                .join("")
-            : ""}` || '<tr><td colspan="5">Комплектация не выбрана</td></tr>',
-          wallRows = wallsReport
-            .map(
-              (item) =>
-                `<tr><td>${escapeReport(item.side)}</td><td>${escapeReport(item.bays)}</td></tr>`,
-            )
-            .join(""),
           modelGrid = reportViewGrid(modelViews),
           elevationGrid = reportViewGrid(elevations);
         report.className = "pdf-report";
         report.innerHTML = `
-          <section class="pdf-page pdf-summary">
-            ${reportHeader("", `${$("#type").value} · ${W} × ${L} м`)}
-            <h2>Характеристики шатра</h2>
-            <table><tbody>
-              <tr><th>Параметр</th><th>Значение</th></tr>
-              <tr><td>Тип конструкции</td><td>${escapeReport($("#type").value)}</td></tr>
-              <tr><td>Размер и площадь</td><td>${W} × ${L} м · ${configuredArea} м²</td></tr>
-              <tr><td>Срок аренды</td><td>${reportRentalDays} ${reportRentalDays === 1 ? "день" : reportRentalDays < 5 ? "дня" : "дней"}</td></tr>
-              ${pagodaReport ? `<tr><td>Модули пагоды</td><td>${pagodaModules.size} шт. · ${pagodaModuleSize} × ${pagodaModuleSize} м · без зазоров · Ø макушки 400 мм</td></tr>` : ""}
-              <tr><td>Высота стен / верхней точки</td><td>${reportEaveHeight.toLocaleString("ru-RU")} м / ${reportPeakHeight.toLocaleString("ru-RU")} м</td></tr>
-              ${pagodaReport ? "" : `<tr><td>Фронтоны</td><td>Задний: ${escapeReport(gables.left)}; передний: ${escapeReport(gables.right)}</td></tr><tr><td>Двери в наружных стенах</td><td>Одностворчатые: ${singles}; двустворчатые: ${doubles}</td></tr>`}
-            </tbody></table>
-            <h2>${pagodaReport ? "Обшивка сторон пагоды" : "Обшивка по пятиметровым пролётам"}</h2>
-            <table><tbody><tr><th style="width:25%">Сторона</th><th>Материал каждого пролёта</th></tr>${wallRows}</tbody></table>
-            <h2>Смета аренды</h2>
-            <table><tbody><tr><th style="width:42%">Позиция</th><th style="width:20%">Размер блока</th><th style="width:9%">Кол-во</th><th style="width:13%">Цена, ₽/день</th><th style="width:16%">Стоимость</th></tr>${inventoryRows}</tbody></table>
-            <div class="pdf-total"><span>Итого (с учетом НДС):</span><strong>${formatMoney(inventoryTotal)}</strong></div>
-            <p class="pdf-note">Цены ориентировочные и рассчитываются за выбранное количество дней аренды.</p>
-            ${reportFooter(1)}
-          </section>
           <section class="pdf-page">
             ${reportHeader("План 2D", `${$("#type").value} · ${W} × ${L} м · шаг сетки 0,125 м`)}
             <div class="pdf-visual"><img src="${planImage}" alt="План шатра в 2D"></div>
-            ${reportFooter(2)}
+            ${reportFooter(1)}
           </section>
           <section class="pdf-page">
             ${reportHeader("Четыре вида в 3D", `${$("#type").value} · стены ${reportEaveHeight.toLocaleString("ru-RU")} м · верхняя точка ${reportPeakHeight.toLocaleString("ru-RU")} м`)}
             ${modelGrid}
-            ${reportFooter(3)}
+            ${reportFooter(2)}
           </section>
           <section class="pdf-page">
             ${reportHeader("Ортогональные проекции", `${$("#type").value} · виды спереди, сзади, слева и справа · габариты в метрах`)}
             ${elevationGrid}
-            ${reportFooter(4)}
+            ${reportFooter(3)}
           </section>`;
         document.body.appendChild(report);
         return report;
